@@ -1,7 +1,7 @@
 import java.math.BigDecimal
 import java.util.*
 
-class Items : LinkedHashMap<UUID, Item>() {
+class Items : LinkedHashMap<UUID, Item>(), Searchable  {
 
     // History of changes remove/add
     private val changeHistory: MutableList<String> = mutableListOf()
@@ -54,4 +54,11 @@ class Items : LinkedHashMap<UUID, Item>() {
 
     // Returns list of all items
     fun getItems(): List<Item> = values.toList()
+
+    // Search if any of variables have value == query
+    override fun search(query: String): Boolean {
+        if(query.isEmpty())
+            return false
+        return changeHistory.contains(query)
+    }
 }

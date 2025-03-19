@@ -1,72 +1,95 @@
 import java.math.BigDecimal
 
 fun main() {
-    val invoice = Invoice()
+    // Create a company (issuer)
+    val company = Company(
+        name = "Trgovina d.o.o.",
+        taxNumber = "SI12345678",
+        registrationNumber = "1234567000",
+        accountNumber = "SI56 1234 5678 9012 345",
+        email = "info@trgovina.si",
+        taxPayer = true  // Taxpayer
+    )
+
+    // Create an invoice with a non-empty customer and company
+    val invoice = Invoice(
+        issuer = company,
+        customer = "Janez Novak",
+        cashier = "Ana Kovač"
+    )
 
     // Items
     val item1 = Item(
-        name = "Mleko 1L",
+        name = "Milk 1L",
         eanCode = "3838987654321",
         price = BigDecimal("1.50"),
         discount = BigDecimal("0.10"),
         tax = BigDecimal("0.22"),
-        amount = BigDecimal("2") // 2 enoti
+        amount = BigDecimal("2") // 2 units
     )
 
     val item2 = Item(
-        name = "Kruh",
+        name = "Bread",
         eanCode = "3831234567890",
         price = BigDecimal("0.80"),
         discount = BigDecimal("0.05"),
         tax = BigDecimal("0.09"),
-        amount = BigDecimal("1") // 1 enota
+        amount = BigDecimal("1") // 1 unit
     )
 
     val item3 = Item(
-        name = "Jajca 10 kos",
+        name = "Eggs 10 pcs",
         eanCode = "3835678901234",
         price = BigDecimal("2.50"),
         discount = BigDecimal("0.00"),
         tax = BigDecimal("0.09"),
-        amount = BigDecimal("1") // 1 enota
+        amount = BigDecimal("1") // 1 unit
     )
 
     val item4 = Item(
-        name = "Sir 250g",
+        name = "Cheese 250g",
         eanCode = "3837896543210",
         price = BigDecimal("3.20"),
-        discount = BigDecimal("0.15"), // 15% popusta
-        tax = BigDecimal("0.22"), // 22% DDV
-        amount = BigDecimal("1") // 1 enota
+        discount = BigDecimal("0.15"), // 15% discount
+        tax = BigDecimal("0.22"), // 22% VAT
+        amount = BigDecimal("1") // 1 unit
     )
 
     val item5 = Item(
-        name = "Jabolka 1kg",
+        name = "Apples 1kg",
         eanCode = "3831597534562",
         price = BigDecimal("1.80"),
-        discount = BigDecimal("0.05"), // 5% popusta
-        tax = BigDecimal("0.09"), // 9% DDV
+        discount = BigDecimal("0.05"), // 5% discount
+        tax = BigDecimal("0.09"), // 9% VAT
         amount = BigDecimal("3") // 3 kg
     )
 
-    // add items to list
+    // Adding items to the invoice
     invoice.addItem(item1)
     invoice.addItem(item2)
     invoice.addItem(item3)
     invoice.addItem(item4)
     invoice.addItem(item5)
 
-    // Print invoice
+    // Print the original invoice
     println("=== ORIGINAL INVOICE ===")
     invoice.print()
 
-    // Remove one quantity of item (milk)
+    // Remove one unit of milk
     invoice.removeItem(item1.id, BigDecimal("1"))
 
-    // Remove more quantity of item than we have (bread)
+    // Attempt to remove too much bread
     invoice.removeItem(item2.id, BigDecimal("3"))
 
-    // Print invoice after updates
+    // Print the updated invoice
     println("\n=== UPDATED INVOICE ===")
     invoice.print()
+
+    // Demonstrate the search method
+    println("\n=== SEARCH EXAMPLES ===")
+    println("Search 'Milk': ${invoice.search("Mleko")}")
+    println("Search 'Janez': ${invoice.search("Janez")}")
+    println("Search 'SI12345678': ${invoice.search("SI12345678")}")
+    println("Search 'xyz': ${invoice.search("xyz")}")
+
 }

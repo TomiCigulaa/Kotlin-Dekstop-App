@@ -3,14 +3,15 @@ import java.time.LocalDateTime
 import java.util.*
 
 class Item(
-    val id: UUID = UUID.randomUUID(),
     name: String,
     eanCode: String,
     price: BigDecimal,
     discount: BigDecimal,
     tax: BigDecimal,
-    amount: BigDecimal? = null
-) {
+    amount: BigDecimal,
+
+    val id: UUID = UUID.randomUUID(),
+): Searchable {
     // Time of creation
     val created: LocalDateTime = LocalDateTime.now()
     // Time of last update
@@ -63,6 +64,19 @@ class Item(
         } else {
             priceWithTax
         }
+    }
+    // Search if any of variables have value == query
+    override fun search(query: String): Boolean {
+        if(query.isBlank())
+            return false
+        return name.contains(query, ignoreCase = true) ||
+                eanCode.contains(query, ignoreCase = true) ||
+                price.toString().contains(query, ignoreCase = true) ||
+                discount.toString().contains(query, ignoreCase = true) ||
+                tax.toString().contains(query, ignoreCase = true) ||
+                amount.toString().contains(query, ignoreCase = true) ||
+                created.toString().contains(query, ignoreCase = true) ||
+                modified.toString().contains(query, ignoreCase = true)
     }
 
     // Nice formatted output of the item (name, EAN, price, discount, tax, quantity, final price).

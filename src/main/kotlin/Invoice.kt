@@ -5,8 +5,11 @@ import java.util.*
 class Invoice(
     val id: UUID = UUID.randomUUID(),
     val items: Items = Items(),
+    val issuer: Company,
+    val customer: String,
+    val cashier: String,
     issuedDate: LocalDateTime = LocalDateTime.now()
-) {
+): Searchable {
     var issuedDate: LocalDateTime = issuedDate
         set(value) {
             field = value
@@ -53,5 +56,20 @@ class Invoice(
         } catch (e: IllegalStateException) {
             println("Error with removing item: ${e.message}")
         }
+    }
+
+    // Search if any of variables have value == query
+    override fun search(query: String): Boolean {
+        if(query.isEmpty())
+            return false
+        return id.toString().contains(query, ignoreCase = true) ||
+                items.search(query) ||
+                issuer.search(query) ||
+                customer.contains(query, ignoreCase = true) ||
+                cashier.contains(query, ignoreCase = true) ||
+                issuedDate.toString().contains(query, ignoreCase = true) ||
+                created.toString().contains(query, ignoreCase = true) ||
+                modified.toString().contains(query, ignoreCase = true)
+
     }
 }
