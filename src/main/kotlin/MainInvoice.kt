@@ -1,3 +1,4 @@
+import util.BarcodeUtil
 import java.math.BigDecimal
 
 fun main() {
@@ -18,50 +19,76 @@ fun main() {
         cashier = "Ana Kovač"
     )
 
-    // Items
+    // -------------------------------------------------------
+    // Generate valid EAN-13 codes by:
+    //   1) Taking a 12-digit partial string
+    //   2) Calculating the check digit using BarcodeUtil.generateCheckDigit
+    //   3) Appending it to form the final 13-digit code
+    // -------------------------------------------------------
+
+    // For "Milk 1L"
+    val partialMilk = "383898765432"
+    val eanMilk = partialMilk + BarcodeUtil.generateCheckDigit(partialMilk)
     val item1 = Item(
         name = "Milk 1L",
-        eanCode = "3838987654321",
+        eanCode = eanMilk,
         price = BigDecimal("1.50"),
         discount = BigDecimal("0.10"),
         tax = BigDecimal("0.22"),
         amount = BigDecimal("2") // 2 units
     )
 
+    // For "Bread"
+    // Original: "3831234567890" had 13 digits but invalid check digit.
+    // We'll drop the last digit and recalc.
+    val partialBread = "383123456789"
+    val eanBread = partialBread + BarcodeUtil.generateCheckDigit(partialBread)
     val item2 = Item(
         name = "Bread",
-        eanCode = "3831234567890",
+        eanCode = eanBread,
         price = BigDecimal("0.80"),
         discount = BigDecimal("0.05"),
         tax = BigDecimal("0.09"),
         amount = BigDecimal("1") // 1 unit
     )
 
+    // For "Eggs 10 pcs"
+    // Original: "3835678901234" was invalid; let's fix:
+    val partialEggs = "383567890123"
+    val eanEggs = partialEggs + BarcodeUtil.generateCheckDigit(partialEggs)
     val item3 = Item(
         name = "Eggs 10 pcs",
-        eanCode = "3835678901234",
+        eanCode = eanEggs,
         price = BigDecimal("2.50"),
         discount = BigDecimal("0.00"),
         tax = BigDecimal("0.09"),
         amount = BigDecimal("1") // 1 unit
     )
 
+    // For "Cheese 250g"
+    // Original: "3837896543210" → let's fix:
+    val partialCheese = "383789654321"
+    val eanCheese = partialCheese + BarcodeUtil.generateCheckDigit(partialCheese)
     val item4 = Item(
         name = "Cheese 250g",
-        eanCode = "3837896543210",
+        eanCode = eanCheese,
         price = BigDecimal("3.20"),
         discount = BigDecimal("0.15"), // 15% discount
-        tax = BigDecimal("0.22"), // 22% VAT
-        amount = BigDecimal("1") // 1 unit
+        tax = BigDecimal("0.22"),      // 22% VAT
+        amount = BigDecimal("1")       // 1 unit
     )
 
+    // For "Apples 1kg"
+    // Original: "3831597534562" → let's fix:
+    val partialApples = "383159753456"
+    val eanApples = partialApples + BarcodeUtil.generateCheckDigit(partialApples)
     val item5 = Item(
         name = "Apples 1kg",
-        eanCode = "3831597534562",
+        eanCode = eanApples,
         price = BigDecimal("1.80"),
         discount = BigDecimal("0.05"), // 5% discount
-        tax = BigDecimal("0.09"), // 9% VAT
-        amount = BigDecimal("3") // 3 kg
+        tax = BigDecimal("0.09"),      // 9% VAT
+        amount = BigDecimal("3")       // 3 kg
     )
 
     // Adding items to the invoice
@@ -91,5 +118,4 @@ fun main() {
     println("Search 'Janez': ${invoice.search("Janez")}")
     println("Search 'SI12345678': ${invoice.search("SI12345678")}")
     println("Search 'xyz': ${invoice.search("xyz")}")
-
 }

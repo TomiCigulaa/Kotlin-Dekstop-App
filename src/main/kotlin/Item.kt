@@ -1,8 +1,9 @@
+import util.BarcodeUtil
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
 
-class Item(
+open class Item(
     name: String,
     eanCode: String,
     price: BigDecimal,
@@ -49,6 +50,12 @@ class Item(
             field = value
             modified = LocalDateTime.now()
         }
+
+    init {
+        if (!BarcodeUtil.isBarcodeValid(eanCode)) {
+            throw IllegalArgumentException("Črtna koda ni veljavna EAN-13 koda")
+        }
+    }
 
     // Calculate final amount with discount and tax
     // If [amount] is provided, it is considered in the calculation (default is 1 if `amount` is null).
