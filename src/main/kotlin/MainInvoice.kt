@@ -19,13 +19,6 @@ fun main() {
         cashier = "Ana Kovač"
     )
 
-    // -------------------------------------------------------
-    // Generate valid EAN-13 codes by:
-    //   1) Taking a 12-digit partial string
-    //   2) Calculating the check digit using BarcodeUtil.generateCheckDigit
-    //   3) Appending it to form the final 13-digit code
-    // -------------------------------------------------------
-
     // For "Milk 1L"
     val partialMilk = "383898765432"
     val eanMilk = partialMilk + BarcodeUtil.generateCheckDigit(partialMilk)
@@ -39,8 +32,6 @@ fun main() {
     )
 
     // For "Bread"
-    // Original: "3831234567890" had 13 digits but invalid check digit.
-    // We'll drop the last digit and recalc.
     val partialBread = "383123456789"
     val eanBread = partialBread + BarcodeUtil.generateCheckDigit(partialBread)
     val item2 = Item(
@@ -53,7 +44,6 @@ fun main() {
     )
 
     // For "Eggs 10 pcs"
-    // Original: "3835678901234" was invalid; let's fix:
     val partialEggs = "383567890123"
     val eanEggs = partialEggs + BarcodeUtil.generateCheckDigit(partialEggs)
     val item3 = Item(
@@ -66,37 +56,73 @@ fun main() {
     )
 
     // For "Cheese 250g"
-    // Original: "3837896543210" → let's fix:
     val partialCheese = "383789654321"
     val eanCheese = partialCheese + BarcodeUtil.generateCheckDigit(partialCheese)
     val item4 = Item(
         name = "Cheese 250g",
         eanCode = eanCheese,
         price = BigDecimal("3.20"),
-        discount = BigDecimal("0.15"), // 15% discount
-        tax = BigDecimal("0.22"),      // 22% VAT
-        amount = BigDecimal("1")       // 1 unit
+        discount = BigDecimal("0.15"),
+        tax = BigDecimal("0.22"),
+        amount = BigDecimal("1")
     )
 
     // For "Apples 1kg"
-    // Original: "3831597534562" → let's fix:
     val partialApples = "383159753456"
     val eanApples = partialApples + BarcodeUtil.generateCheckDigit(partialApples)
     val item5 = Item(
         name = "Apples 1kg",
         eanCode = eanApples,
         price = BigDecimal("1.80"),
-        discount = BigDecimal("0.05"), // 5% discount
-        tax = BigDecimal("0.09"),      // 9% VAT
-        amount = BigDecimal("3")       // 3 kg
+        discount = BigDecimal("0.05"),
+        tax = BigDecimal("0.09"),
+        amount = BigDecimal("3")
     )
 
-    // Adding items to the invoice
+    // -------------------------------------------------------
+    // EXAMPLES OF INTERNAL ITEMS
+    // -------------------------------------------------------
+
+    // 1) Create an internal item by specifying department, internalId, weight
+    try {
+
+
+        val internalItem1 = InternalItem(
+            department = 211,                // e.g. department for fruit
+            internalId = 6789,               // some internal ID
+            weight = 200,                    // e.g. 200 grams
+            name = "Banane (internal)",
+            price = BigDecimal("0.60"),      // price for 200g bananas
+            discount = BigDecimal("0.00"),
+            amount = BigDecimal("1")
+        )
+    }catch (ex: IllegalArgumentException){
+        println("Could not create internal item from code $: ${ex.message}")
+
+    }
+    // 2) Create an internal item from a known 13-digit code:
+    // let's say code "2991234001005" is a valid internal code: prefix=299, ID=1234, weight=00100, check digit=5
+    // if it's not correct
+    val internalCode = "2991234001005"
+    val internalItem2 = try {
+        InternalItem.fromInternalCode(
+            barcode = internalCode,
+            name = "Rogljiček (internal)",
+            price = BigDecimal("0.45")
+        )
+    } catch (ex: IllegalArgumentException) {
+        println("Could not create internal item from code $internalCode: ${ex.message}")
+        null
+    }
+
+    // Adding EAN items to the invoice
     invoice.addItem(item1)
     invoice.addItem(item2)
     invoice.addItem(item3)
     invoice.addItem(item4)
     invoice.addItem(item5)
+
+
 
     // Print the original invoice
     println("=== ORIGINAL INVOICE ===")
