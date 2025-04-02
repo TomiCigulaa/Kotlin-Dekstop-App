@@ -46,6 +46,7 @@ enum class Screen {
 @Composable
 fun MainScreen() {
     var currentScreen by remember { mutableStateOf(Screen.Invoices) }
+    // Main screen
 
     Scaffold(
         topBar = {
@@ -70,13 +71,13 @@ fun TopBarContent(
     currentScreen: Screen,
     onScreenChange: (Screen) -> Unit
 ) {
-    // Top bar z dvema kvadratoma/gumboma
+    // Top bar with two squares/buttons
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
     ) {
-        // Levi "kvadrat" za INVOICES
+        // Left "square" for INVOICES
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -102,7 +103,7 @@ fun TopBarContent(
             }
         }
 
-        // Desni "kvadrat" za ABOUT
+        // Right "square" for ABOUT
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -137,7 +138,7 @@ fun MainContentArea(
 ) {
     when (currentScreen) {
         Screen.Invoices -> {
-            // Invoices zaslon
+            // Invoices screen
             Box(
                 modifier = modifier
                     .fillMaxSize()
@@ -153,7 +154,7 @@ fun MainContentArea(
             }
         }
         Screen.About -> {
-            // About zaslon – besedilo na vrhu in sredini
+            // About screen
             Box(
                 modifier = modifier
                     .fillMaxSize()

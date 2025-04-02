@@ -2,6 +2,23 @@ import util.BarcodeUtil
 import java.math.BigDecimal
 
 fun main() {
+
+    val department = 299
+    val internalId = 1234
+    val weight = 50
+    // Let's generate a valid code for those parameters
+    val code = BarcodeUtil.generateInternalBarcode(department, internalId, weight)
+
+    println("Generated code: $code")
+
+    // Parse it
+    //assertThrows<IllegalArgumentException> {  val (dept, id, w) = BarcodeUtil.parseInternalBarcode(code)}
+    val (dept, id, w) = BarcodeUtil.parseInternalBarcode(code)
+
+    if(id == internalId && w == weight && dept == 299) println("Valid internal code: $code")
+
+
+
     // Create a company (issuer)
     val company = Company(
         name = "Trgovina d.o.o.",
