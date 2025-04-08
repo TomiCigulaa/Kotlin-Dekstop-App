@@ -6,16 +6,17 @@ import java.lang.IllegalArgumentException
 
 
 class BarcodeUtilTest {
-    // Test for geneerateCheckDigit()
+
+    // Test for generateCheckDigit()
     @Test
     fun testGenerateCheckDigit() {
-        // "383000490021" -> check digit is 4
+        // 383000490021 -> check digit is 4
         val code12 = "383000490021"
         val expectedCheck = 4
         val actualCheck = BarcodeUtil.generateCheckDigit(code12)
         assertEquals(expectedCheck, actualCheck, "Check digit should be $expectedCheck for $code12")
 
-        // "123456789012" -> check digit is 8
+        // 123456789012 -> check digit is 8
         val code12b = "123456789012"
         val actualCheck2 = BarcodeUtil.generateCheckDigit(code12b)
         val expectedCheck2 = 8
@@ -37,7 +38,6 @@ class BarcodeUtilTest {
         val internalValid = "2111234002000"
         assertTrue(BarcodeUtil.isBarcodeValid(internalValid), "Internal code should be recognized as valid")
     }
-
 
     // Tests for isBarcodeValid()
     @Test
@@ -64,7 +64,6 @@ class BarcodeUtilTest {
         assertFalse(BarcodeUtil.isBarcodeValid(invalidPrefix))
     }
 
-
      // Tests for generateInternalBarcode()
     @Test
     fun testGenerateInternalBarcode() {
@@ -89,9 +88,7 @@ class BarcodeUtilTest {
          assertEquals(expectedCheckDigit, actualCheckDigit, "Check digit should match")
     }
 
-
     //  Tests for parseInternalBarcode()
-
     @Test
     fun testParseInternalBarcode() {
         val department = 299

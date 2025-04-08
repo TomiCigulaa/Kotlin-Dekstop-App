@@ -23,6 +23,8 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(kotlin("test"))
+    implementation("com.mysql:mysql-connector-j:9.2.0")
+    implementation("com.beust:klaxon:5.6")
 }
 
 tasks.test {

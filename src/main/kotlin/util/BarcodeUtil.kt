@@ -55,9 +55,9 @@ object BarcodeUtil {
             throw IllegalArgumentException("Invalid internal barcode (verification failed).") // Throw if not valid
         }
         val department = barcode.substring(0, 3).toInt() // Extract department (first 3 digits)
-        /*if (department !in 200..299) {
+        if (department !in 200..299) {
             throw IllegalArgumentException("This is not an internal code (first 3 digits not in 200..299).") // Check range
-        }*/
+        }
         val internalId = barcode.substring(3, 7).toInt() // Extract internal ID (next 4 digits)
         val weight = barcode.substring(7, 12).toInt() // Extract weight (next 5 digits)
 

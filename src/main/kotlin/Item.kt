@@ -53,13 +53,11 @@ open class Item(
 
     init {
         if (!BarcodeUtil.isBarcodeValid(eanCode)) {
-            throw IllegalArgumentException("Črtna koda ni veljavna EAN-13 koda")
+            throw IllegalArgumentException("EAN Code is not valid")
         }
     }
 
     // Calculate final amount with discount and tax
-    // If [amount] is provided, it is considered in the calculation (default is 1 if `amount` is null).
-    // It is expected that [discount] and [tax] are provided as fractions (e.g., 0.15 for 15%).
     fun calculateFinalPrice(): BigDecimal {
         // Base price after discount
         val discountedPrice = price.subtract(price.multiply(discount))

@@ -1,5 +1,8 @@
 import util.BarcodeUtil
+import util.DatabaseUtil
 import java.math.BigDecimal
+import java.sql.Connection
+import java.sql.ResultSet
 
 fun main() {
 
@@ -161,4 +164,20 @@ fun main() {
     println("Search 'Janez': ${invoice.search("Janez")}")
     println("Search 'SI12345678': ${invoice.search("SI12345678")}")
     println("Search 'xyz': ${invoice.search("xyz")}")
+
+
+    println("\n\n=== DATABASE TESTS ===\n")
+    // Test print first 5 actors from sakila db
+    DatabaseUtil.getConnection().use { conn ->
+        val stmt = conn.createStatement()
+        val rs = stmt.executeQuery("SELECT actor_id, first_name, last_name FROM actor LIMIT 5")
+
+        while (rs.next()) {
+            val id = rs.getInt("actor_id")
+            val firstName = rs.getString("first_name")
+            val lastName = rs.getString("last_name")
+            println("Actor [$id]: $firstName $lastName")
+        }
+    }
+
 }

@@ -177,7 +177,7 @@ fun MainContentArea(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Author: Matej Moravec",
+                        text = "Author: Tomi Cigula",
                         fontSize = 16.sp
                     )
                 }
