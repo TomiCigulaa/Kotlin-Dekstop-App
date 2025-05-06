@@ -6,18 +6,19 @@ class Invoice(
     val id: UUID = UUID.randomUUID(),
     val items: Items = Items(),
     val issuer: Company,
-    val customer: String,
+    val customer: Company? = null,
     val cashier: String,
-    issuedDate: LocalDateTime = LocalDateTime.now()
+    issuedDate: LocalDateTime,
+    // Time of creation
+    var created: LocalDateTime = LocalDateTime.now(),
+    // Time of last update
+    var modified: LocalDateTime = LocalDateTime.now(),
 ): Searchable {
-    var issuedDate: LocalDateTime = issuedDate
+   var issuedDate: LocalDateTime = issuedDate
         set(value) {
             field = value
             modified = LocalDateTime.now()
         }
-    val created: LocalDateTime = LocalDateTime.now()
-    var modified: LocalDateTime = LocalDateTime.now()
-        private set
 
     // Calculates the total amount of the invoice by summing up all final item prices.
     fun calculateTotal(): BigDecimal {
@@ -65,7 +66,7 @@ class Invoice(
         return id.toString().contains(query, ignoreCase = true) ||
                 items.search(query) ||
                 issuer.search(query) ||
-                customer.contains(query, ignoreCase = true) ||
+                customer?.search(query) == true  ||
                 cashier.contains(query, ignoreCase = true) ||
                 issuedDate.toString().contains(query, ignoreCase = true) ||
                 created.toString().contains(query, ignoreCase = true) ||

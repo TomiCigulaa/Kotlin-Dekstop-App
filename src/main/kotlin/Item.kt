@@ -10,14 +10,14 @@ open class Item(
     discount: BigDecimal,
     tax: BigDecimal,
     amount: BigDecimal,
+    // Time of creation
+    val created: LocalDateTime = LocalDateTime.now(),
+    // Time of last update
+    var modified: LocalDateTime = LocalDateTime.now(),
 
     val id: UUID = UUID.randomUUID(),
 ): Searchable {
-    // Time of creation
-    val created: LocalDateTime = LocalDateTime.now()
-    // Time of last update
-    var modified: LocalDateTime = LocalDateTime.now()
-        private set
+
 
     // Update modified on change
     var name: String = name

@@ -1,8 +1,14 @@
+import dao.mysql.MySqlItem
 import util.BarcodeUtil
 import util.DatabaseUtil
 import java.math.BigDecimal
+import java.nio.ByteBuffer
 import java.sql.Connection
 import java.sql.ResultSet
+import java.sql.SQLException
+import java.util.*
+import kotlin.uuid.Uuid
+
 
 fun main() {
 
@@ -35,7 +41,7 @@ fun main() {
     // Create an invoice with a non-empty customer and company
     val invoice = Invoice(
         issuer = company,
-        customer = "Janez Novak",
+        //customer = "Janez Novak",
         cashier = "Ana Kovač"
     )
 
@@ -165,19 +171,75 @@ fun main() {
     println("Search 'SI12345678': ${invoice.search("SI12345678")}")
     println("Search 'xyz': ${invoice.search("xyz")}")
 
+    val itemDao = MySqlItem()
+   /* println("\n\n=== DATABASE TESTS ===\n")
 
-    println("\n\n=== DATABASE TESTS ===\n")
-    // Test print first 5 actors from sakila db
-    DatabaseUtil.getConnection().use { conn ->
-        val stmt = conn.createStatement()
-        val rs = stmt.executeQuery("SELECT actor_id, first_name, last_name FROM actor LIMIT 5")
 
-        while (rs.next()) {
-            val id = rs.getInt("actor_id")
-            val firstName = rs.getString("first_name")
-            val lastName = rs.getString("last_name")
-            println("Actor [$id]: $firstName $lastName")
+    val barcode = "3838987654322"
+
+    try {
+        val foundItem: Item? = itemDao.getByBarcode(barcode)
+        if (foundItem != null) {
+            println("Found item: $foundItem")
+        } else{
+            println("Izdelek ni bil najden")
         }
+    }catch (e: SQLException){
+        println(e.message)
     }
 
+    val name = "kruh"
+
+    try {
+        val foundItem1: Item? = itemDao.getByName(name)
+        if (foundItem1 != null) {
+            println("Found item: $foundItem1")
+        } else{
+            println("Izdelek ni bil najden")
+        }
+    }catch (e: SQLException){
+        println(e.message)
+    } */
+
+    println("\n=== DATABASE INSERT TESTS ===\n")
+    try {
+        itemDao.insert(item1)
+    }  catch (e: SQLException){
+        println(e.message)
+    }
+
+    val nameMilk = "Milk 1L"
+
+    try {
+        val foundItem1: Item? = itemDao.getByName(nameMilk)
+        if (foundItem1 != null) {
+            println("Found item: $foundItem1")
+        } else{
+            println("Izdelek ni bil najden")
+        }
+    }catch (e: SQLException){
+        println(e.message)
+    }
+
+   /* println("\n=== DATABASE DELETE TESTS ===\n")
+    //println(item1.eanCode)
+    try {
+        val deleted = itemDao.delete(item1)
+        println("Delete returned: $deleted")
+    }catch (e: SQLException){
+        println(e.message)
+    }
+*/
+    println("\n=== DATABASE GET BY ID TESTS ===\n")
+
+    try {
+        val foundItem1: Item? = itemDao.getById(item1.id)
+        if (foundItem1 != null) {
+            println("Found item: $foundItem1")
+        } else{
+            println("Izdelek ni bil najden")
+        }
+    }catch (e: SQLException){
+        println(e.message)
+    }
 }
