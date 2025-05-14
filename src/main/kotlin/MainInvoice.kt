@@ -6,240 +6,225 @@ import java.nio.ByteBuffer
 import java.sql.Connection
 import java.sql.ResultSet
 import java.sql.SQLException
+import java.time.LocalDateTime
 import java.util.*
 import kotlin.uuid.Uuid
+import dao.mysql.*
 
 
 fun main() {
 
-    val department = 299
-    val internalId = 1234
-    val weight = 50
-    // Let's generate a valid code for those parameters
-    val code = BarcodeUtil.generateInternalBarcode(department, internalId, weight)
+    println("Začetek demonstracije DAO operacij (enostavni primeri)...")
+    println("!!! POMEMBNO: Pred vsakim zagonom počistite tabele v bazi, da se izognete napakam podvojenih vnosov !!!")
 
-    println("Generated code: $code")
+    // Inicializacija DAO objektov
+    val companyDao = MySqlCompany()
+    val itemDao = MySqlItem()
+    val internalItemDao = MySqlInternalItem()
+    val invoiceDao = MySqlInvoice(companyDao)
 
-    // Parse it
-    //assertThrows<IllegalArgumentException> {  val (dept, id, w) = BarcodeUtil.parseInternalBarcode(code)}
-    val (dept, id, w) = BarcodeUtil.parseInternalBarcode(code)
+    // --- Podatki za testiranje (podobni tvojemu primeru) ---
 
-    if(id == internalId && w == weight && dept == 299) println("Valid internal code: $code")
-
-
-
-    // Create a company (issuer)
-    val company = Company(
-        name = "Trgovina d.o.o.",
+    // Podjetja
+    val company1 = Company(
+        name = "Trgovina Alfa d.o.o.",
         taxNumber = "SI12345678",
         registrationNumber = "1234567000",
         accountNumber = "SI56 1234 5678 9012 345",
-        email = "info@trgovina.si",
-        taxPayer = true  // Taxpayer
+        email = "info@trgovina-alfa.si",
+        taxPayer = true
+    )
+    val company2 = Company(
+        name = "Dobavitelj Beta d.o.o.",
+        taxNumber = "SI87654321",
+        registrationNumber = "2345678001",
+        accountNumber = "SI56 9876 5432 1098 765",
+        email = "kontakt@dobavitelj-beta.si",
+        taxPayer = true
     )
 
-    // Create an invoice with a non-empty customer and company
-    val invoice = Invoice(
-        issuer = company,
-        //customer = "Janez Novak",
-        cashier = "Ana Kovač"
-    )
-
-    // For "Milk 1L"
+    // Artikli (Item)
     val partialMilk = "383898765432"
     val eanMilk = partialMilk + BarcodeUtil.generateCheckDigit(partialMilk)
-    val item1 = Item(
-        name = "Milk 1L",
+    val itemMilk = Item(
+        name = "Mleko 1L",
         eanCode = eanMilk,
         price = BigDecimal("1.50"),
         discount = BigDecimal("0.10"),
         tax = BigDecimal("0.22"),
-        amount = BigDecimal("2") // 2 units
+        amount = BigDecimal("2")
     )
 
-    // For "Bread"
     val partialBread = "383123456789"
     val eanBread = partialBread + BarcodeUtil.generateCheckDigit(partialBread)
-    val item2 = Item(
-        name = "Bread",
+    val itemBread = Item(
+        name = "Kruh",
         eanCode = eanBread,
         price = BigDecimal("0.80"),
         discount = BigDecimal("0.05"),
         tax = BigDecimal("0.09"),
-        amount = BigDecimal("1") // 1 unit
-    )
-
-    // For "Eggs 10 pcs"
-    val partialEggs = "383567890123"
-    val eanEggs = partialEggs + BarcodeUtil.generateCheckDigit(partialEggs)
-    val item3 = Item(
-        name = "Eggs 10 pcs",
-        eanCode = eanEggs,
-        price = BigDecimal("2.50"),
-        discount = BigDecimal("0.00"),
-        tax = BigDecimal("0.09"),
-        amount = BigDecimal("1") // 1 unit
-    )
-
-    // For "Cheese 250g"
-    val partialCheese = "383789654321"
-    val eanCheese = partialCheese + BarcodeUtil.generateCheckDigit(partialCheese)
-    val item4 = Item(
-        name = "Cheese 250g",
-        eanCode = eanCheese,
-        price = BigDecimal("3.20"),
-        discount = BigDecimal("0.15"),
-        tax = BigDecimal("0.22"),
         amount = BigDecimal("1")
     )
 
-    // For "Apples 1kg"
-    val partialApples = "383159753456"
-    val eanApples = partialApples + BarcodeUtil.generateCheckDigit(partialApples)
-    val item5 = Item(
-        name = "Apples 1kg",
-        eanCode = eanApples,
-        price = BigDecimal("1.80"),
-        discount = BigDecimal("0.05"),
-        tax = BigDecimal("0.09"),
-        amount = BigDecimal("3")
+    // Notranji artikli (InternalItem)
+    val internalItemBananas = InternalItem(
+        department = 211,
+        internalId = 6789,
+        weight = 200,
+        name = "Banane (notranje)",
+        price = BigDecimal("0.60"),
+        discount = BigDecimal.ZERO,
+        amount = BigDecimal("1")
     )
 
-    // -------------------------------------------------------
-    // EXAMPLES OF INTERNAL ITEMS
-    // -------------------------------------------------------
+    val internalItemApples = InternalItem(
+        department = 211,
+        internalId = 6790,
+        weight = 300,
+        name = "Jabolka (notranja)",
+        price = BigDecimal("0.45"),
+        discount = BigDecimal.ZERO,
+        amount = BigDecimal("1")
+    )
 
-    // 1) Create an internal item by specifying department, internalId, weight
+    // Deklaracija računov izven try bloka, da bosta vidna kasneje
+    lateinit var invoice1: Invoice
+    lateinit var invoice2: Invoice
+
+    // --- 1. VSTAVLJANJE PODATKOV ---
+    println("\n--- VSTAVLJANJE PODATKOV ---")
+    var success: Boolean
+
     try {
+        println("Vstavljanje Podjetja 1: ${company1.name}")
+        success = companyDao.insert(company1)
+        println("Uspeh: $success. ID: ${company1.id}")
+        if (!success) { println("Napaka pri vstavljanju Podjetja 1."); return }
 
 
-        val internalItem1 = InternalItem(
-            department = 211,                // e.g. department for fruit
-            internalId = 6789,               // some internal ID
-            weight = 200,                    // e.g. 200 grams
-            name = "Banane (internal)",
-            price = BigDecimal("0.60"),      // price for 200g bananas
-            discount = BigDecimal("0.00"),
-            amount = BigDecimal("1")
+        println("Vstavljanje Podjetja 2: ${company2.name}")
+        success = companyDao.insert(company2)
+        println("Uspeh: $success. ID: ${company2.id}")
+        if (!success) { println("Napaka pri vstavljanju Podjetja 2."); return }
+
+        println("Vstavljanje Artikla Mleko: ${itemMilk.name}")
+        success = itemDao.insert(itemMilk)
+        println("Uspeh: $success. ID: ${itemMilk.id}, EAN: ${itemMilk.eanCode}")
+        if (!success) { println("Napaka pri vstavljanju Artikla Mleko."); return }
+
+        println("Vstavljanje Artikla Kruh: ${itemBread.name}")
+        success = itemDao.insert(itemBread)
+        println("Uspeh: $success. ID: ${itemBread.id}, EAN: ${itemBread.eanCode}")
+        if (!success) { println("Napaka pri vstavljanju Artikla Kruh."); return }
+
+        println("Vstavljanje Notranjega Artikla Banane: ${internalItemBananas.name}")
+        success = internalItemDao.insert(internalItemBananas)
+        println("Uspeh: $success. ID: ${internalItemBananas.id}, EAN: ${internalItemBananas.eanCode}")
+        if (!success) { println("Napaka pri vstavljanju Notranjega Artikla Banane."); return }
+
+        println("Vstavljanje Notranjega Artikla Jabolka: ${internalItemApples.name}")
+        success = internalItemDao.insert(internalItemApples)
+        println("Uspeh: $success. ID: ${internalItemApples.id}, EAN: ${internalItemApples.eanCode}")
+        if (!success) { println("Napaka pri vstavljanju Notranjega Artikla Jabolka."); return }
+
+        // Inicializacija računov znotraj try, a ker sta deklarirana zunaj, bosta vidna
+        invoice1 = Invoice(
+            issuer = company1,
+            customer = company2,
+            cashier = "Ana Kovač",
+            issuedDate = LocalDateTime.now()
         )
-    }catch (ex: IllegalArgumentException){
-        println("Could not create internal item from code $: ${ex.message}")
 
-    }
-    // 2) Create an internal item from a known 13-digit code:
-    // let's say code "2991234001005" is a valid internal code: prefix=299, ID=1234, weight=00100, check digit=5
-    // if it's not correct
-    val internalCode = "2991234001005"
-    val internalItem2 = try {
-        InternalItem.fromInternalCode(
-            barcode = internalCode,
-            name = "Rogljiček (internal)",
-            price = BigDecimal("0.45")
+        invoice2 = Invoice(
+            issuer = company1,
+            customer = company2,
+            cashier = "Maja Horvat",
+            issuedDate = LocalDateTime.now()
         )
-    } catch (ex: IllegalArgumentException) {
-        println("Could not create internal item from code $internalCode: ${ex.message}")
-        null
+
+        println("Vstavljanje Računa 1 (ID: ${invoice1.id})")
+        println("Main DEBUG: Pred vstavljanjem Računa 1, company1.id (issuer): ${company1.id}, company2.id (customer): ${company2.id}") // <-- DODAJ TO
+        success = invoiceDao.insert(invoice1)
+        println("Uspeh: $success")
+        if (!success) { println("Napaka pri vstavljanju Računa 1."); return }
+
+        println("Vstavljanje Računa 2 (ID: ${invoice2.id})")
+        success = invoiceDao.insert(invoice2)
+        println("Uspeh: $success")
+        if (!success) { println("Napaka pri vstavljanju Računa 2."); return }
+
+    } catch (e: SQLException) {
+        println("Napaka pri vstavljanju podatkov v bazo: ${e.message}")
+        println("Preverite, ali so tabele prazne pred zagonom in ali so UNIQUE omejitve pravilno nastavljene.")
+        return // Prekini izvajanje, če pride do napake pri vstavljanju
+    } catch (e: Exception) {
+        println("Splošna napaka med vstavljanjem: ${e.message}")
+        e.printStackTrace() // Za lažje iskanje napak
+        return
     }
 
-    // Adding EAN items to the invoice
-    invoice.addItem(item1)
-    invoice.addItem(item2)
-    invoice.addItem(item3)
-    invoice.addItem(item4)
-    invoice.addItem(item5)
 
-
-
-    // Print the original invoice
-    println("=== ORIGINAL INVOICE ===")
-    invoice.print()
-
-    // Remove one unit of milk
-    invoice.removeItem(item1.id, BigDecimal("1"))
-
-    // Attempt to remove too much bread
-    invoice.removeItem(item2.id, BigDecimal("3"))
-
-    // Print the updated invoice
-    println("\n=== UPDATED INVOICE ===")
-    invoice.print()
-
-    // Demonstrate the search method
-    println("\n=== SEARCH EXAMPLES ===")
-    println("Search 'Milk': ${invoice.search("Mleko")}")
-    println("Search 'Janez': ${invoice.search("Janez")}")
-    println("Search 'SI12345678': ${invoice.search("SI12345678")}")
-    println("Search 'xyz': ${invoice.search("xyz")}")
-
-    val itemDao = MySqlItem()
-   /* println("\n\n=== DATABASE TESTS ===\n")
-
-
-    val barcode = "3838987654322"
+    // --- 2. BRANJE IN PRIKAZ PODATKOV ---
+    println("\n--- BRANJE PODATKOV ---")
 
     try {
-        val foundItem: Item? = itemDao.getByBarcode(barcode)
-        if (foundItem != null) {
-            println("Found item: $foundItem")
-        } else{
-            println("Izdelek ni bil najden")
+        // Branje Podjetij
+        val retrievedCompany1 = companyDao.getById(company1.id)
+        println("Prebrano Podjetje 1 po ID (${company1.id}): ${retrievedCompany1?.name ?: "Ni najdeno"}")
+
+        val retrievedCompany2ByRegNum = companyDao.getByRegistrationNumber(company2.registrationNumber)
+        println("Prebrano Podjetje 2 po reg. št. ('${company2.registrationNumber}'): ${retrievedCompany2ByRegNum?.name ?: "Ni najdeno"}")
+
+        // Branje Artiklov (Item)
+        val retrievedItemMilk = itemDao.getById(itemMilk.id)
+        println("Prebran Artikel Mleko po ID (${itemMilk.id}): ${retrievedItemMilk?.name ?: "Ni najdeno"}")
+
+        val retrievedItemBreadByEan = itemDao.getByBarcode(itemBread.eanCode)
+        println("Prebran Artikel Kruh po EAN ('${itemBread.eanCode}'): ${retrievedItemBreadByEan?.name ?: "Ni najdeno"}")
+
+        // Branje Notranjih Artiklov (InternalItem)
+        val retrievedInternalBananas = internalItemDao.getById(internalItemBananas.id)
+        println("Prebran Notranji Artikel Banane po ID (${internalItemBananas.id}): ${retrievedInternalBananas?.name ?: "Ni najdeno"}")
+
+        val retrievedInternalApplesByEan = internalItemDao.getByBarcode(internalItemApples.eanCode)
+        println("Prebran Notranji Artikel Jabolka po EAN ('${internalItemApples.eanCode}'): ${retrievedInternalApplesByEan?.name ?: "Ni najdeno"}")
+
+        // Branje Računov (Invoice) - invoice1 in invoice2 sta zdaj vidna
+        val retrievedInvoice1 = invoiceDao.getById(invoice1.id)
+        println("Prebran Račun 1 po ID (${invoice1.id}):")
+        retrievedInvoice1?.let {
+            println("  Izdajatelj: ${it.issuer.name}, Prejemnik: ${it.customer?.name ?: "N/A"}, Blagajnik: ${it.cashier}")
+        } ?: println("  Račun 1 ni bil najden.")
+
+        val retrievedInvoice2 = invoiceDao.getById(invoice2.id)
+        println("Prebran Račun 2 po ID (${invoice2.id}):")
+        retrievedInvoice2?.let {
+            println("  Izdajatelj: ${it.issuer.name}, Prejemnik: ${it.customer?.name ?: "N/A"}, Blagajnik: ${it.cashier}")
+        } ?: println("  Račun 2 ni bil najden.")
+
+
+        // Prikaz vseh zapisov za vsak tip
+        println("\n--- VSI ZAPISI IZ BAZ ---")
+        println("\nVsa Podjetja:")
+        companyDao.getAll().forEach { println("  ${it.name} (Reg: ${it.registrationNumber})") }
+
+        println("\nVsi Artikli (Item):")
+        itemDao.getAll().forEach { println("  ${it.name} (EAN: ${it.eanCode})") }
+
+        println("\nVsi Notranji Artikli (InternalItem):")
+        internalItemDao.getAll().forEach { println("  ${it.name} (EAN: ${it.eanCode}, IntID: ${it.internalId})") }
+
+        println("\nVsi Računi:")
+        invoiceDao.getAll().forEach {
+            println("  Račun ID: ${it.id}, Izdajatelj: ${it.issuer.name}, Blagajnik: ${it.cashier}")
         }
-    }catch (e: SQLException){
-        println(e.message)
+
+    } catch (e: SQLException) {
+        println("Napaka pri branju podatkov iz baze: ${e.message}")
+    } catch (e: Exception) {
+        println("Splošna napaka med branjem: ${e.message}")
+        e.printStackTrace() // Za lažje iskanje napak
     }
 
-    val name = "kruh"
-
-    try {
-        val foundItem1: Item? = itemDao.getByName(name)
-        if (foundItem1 != null) {
-            println("Found item: $foundItem1")
-        } else{
-            println("Izdelek ni bil najden")
-        }
-    }catch (e: SQLException){
-        println(e.message)
-    } */
-
-    println("\n=== DATABASE INSERT TESTS ===\n")
-    try {
-        itemDao.insert(item1)
-    }  catch (e: SQLException){
-        println(e.message)
-    }
-
-    val nameMilk = "Milk 1L"
-
-    try {
-        val foundItem1: Item? = itemDao.getByName(nameMilk)
-        if (foundItem1 != null) {
-            println("Found item: $foundItem1")
-        } else{
-            println("Izdelek ni bil najden")
-        }
-    }catch (e: SQLException){
-        println(e.message)
-    }
-
-   /* println("\n=== DATABASE DELETE TESTS ===\n")
-    //println(item1.eanCode)
-    try {
-        val deleted = itemDao.delete(item1)
-        println("Delete returned: $deleted")
-    }catch (e: SQLException){
-        println(e.message)
-    }
-*/
-    println("\n=== DATABASE GET BY ID TESTS ===\n")
-
-    try {
-        val foundItem1: Item? = itemDao.getById(item1.id)
-        if (foundItem1 != null) {
-            println("Found item: $foundItem1")
-        } else{
-            println("Izdelek ni bil najden")
-        }
-    }catch (e: SQLException){
-        println(e.message)
-    }
+    println("\nDemonstracija končana.")
 }

@@ -85,21 +85,32 @@ class MySqlCompany : CompanyDao {
 
     override fun insert(obj: Company): Boolean {
         val conn = DatabaseUtil.getConnection() ?: return false
-        conn.use{
-            val stmt = it.prepareStatement(SQL_INSERT_COMPANY)
-            val objID = uuidToBytes(obj.id)
-            stmt.setBytes(1, objID)
-            stmt.setString(2, obj.name)
-            stmt.setString(3, obj.taxNumber)
-            stmt.setString(4, obj.registrationNumber)
-            stmt.setString(5, obj.accountNumber)
-            stmt.setString(6, obj.email)
-            stmt.setBoolean(7, obj.taxPayer)
-            stmt.setTimestamp(8, java.sql.Timestamp.valueOf(obj.created))
-            stmt.setTimestamp(9, java.sql.Timestamp.valueOf(obj.modified))
+        var success = false
+        try {
+            conn.use { connection -> // Preimenoval sem 'it' v 'connection' za jasnost
+                val stmt = connection.prepareStatement(SQL_INSERT_COMPANY)
+                val objID = uuidToBytes(obj.id)
+                stmt.setBytes(1, objID)
+                stmt.setString(2, obj.name)
+                stmt.setString(3, obj.taxNumber)
+                stmt.setString(4, obj.registrationNumber)
+                stmt.setString(5, obj.accountNumber)
+                stmt.setString(6, obj.email)
+                stmt.setBoolean(7, obj.taxPayer)
+                stmt.setTimestamp(8, java.sql.Timestamp.valueOf(obj.created))
+                stmt.setTimestamp(9, java.sql.Timestamp.valueOf(obj.modified))
 
-            return stmt.executeUpdate() == 1
+                println("DEBUG MySqlCompany.insert: ID za vstavljanje: ${obj.id}, Bajti: ${objID.contentToString()}")
+                val rowsAffected = stmt.executeUpdate()
+                println("DEBUG MySqlCompany.insert: Rows affected: $rowsAffected za ID: ${obj.id}")
+                success = rowsAffected == 1
+            }
+        } catch (e: SQLException) {
+            println("SQL EXCEPTION v MySqlCompany.insert za ID ${obj.id}: ${e.message}")
+            e.printStackTrace()
+            return false
         }
+        return success
     }
 
     override fun update(obj: Company): Boolean {
