@@ -87,7 +87,7 @@ class MySqlCompany : CompanyDao {
         val conn = DatabaseUtil.getConnection() ?: return false
         var success = false
         try {
-            conn.use { connection -> // Preimenoval sem 'it' v 'connection' za jasnost
+            conn.use { connection ->
                 val stmt = connection.prepareStatement(SQL_INSERT_COMPANY)
                 val objID = uuidToBytes(obj.id)
                 stmt.setBytes(1, objID)

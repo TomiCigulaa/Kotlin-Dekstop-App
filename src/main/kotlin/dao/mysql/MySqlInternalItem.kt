@@ -179,7 +179,7 @@ class MySqlInternalItem : InternalItemDao {
         val price = rs.getBigDecimal("price")
         val discount = rs.getBigDecimal("discount")
         val amount = rs.getBigDecimal("amount")
-        val tax = rs.getString("tax")
+        val tax = rs.getBigDecimal("tax")
         val ean_code = rs.getString("ean_code")
         val department = rs.getInt("department")
         val internal_id = rs.getInt("internal_id")
@@ -191,6 +191,6 @@ class MySqlInternalItem : InternalItemDao {
             throw NullPointerException("Id cannot be null!")
         }
 
-        return InternalItem(department, internal_id, weight, name, price, discount, amount, id)
+        return InternalItem(department, internal_id, weight, name, price, discount,tax, amount,created,modified, id)
     }
 }

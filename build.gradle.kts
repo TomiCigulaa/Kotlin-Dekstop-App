@@ -22,9 +22,11 @@ dependencies {
     // With compose.desktop.common you will also lose @Preview functionality
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
-    implementation(kotlin("test"))
+    testImplementation(kotlin("test"))
+    implementation(compose.materialIconsExtended)
     implementation("com.mysql:mysql-connector-j:9.2.0")
     implementation("com.beust:klaxon:5.6")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:2.0.21")
 }
 
 tasks.test {

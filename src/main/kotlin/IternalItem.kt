@@ -13,14 +13,17 @@ class InternalItem(
     name: String,
     price: BigDecimal,
     discount: BigDecimal = BigDecimal.ZERO,
+    taxOverride: BigDecimal? = null,
     amount: BigDecimal = BigDecimal.ONE, // Quantity - default 1, depends on usage
+    created: LocalDateTime = LocalDateTime.now(),
+    modified: LocalDateTime = LocalDateTime.now(),
     id: UUID = UUID.randomUUID()
 ) : Item(
     name = name,
     eanCode = generateInternalEanCode(department, internalId, weight), // Generate internal code
     price = price,
     discount = discount,
-    tax = BigDecimal("0.095"), // Mandatory 9.5% tax
+    tax =  taxOverride ?: BigDecimal("0.095"), // Mandatory 9.5% tax
     amount = amount,
     id = id
 ) {

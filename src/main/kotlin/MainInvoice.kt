@@ -14,18 +14,15 @@ import dao.mysql.*
 
 fun main() {
 
-    println("Začetek demonstracije DAO operacij (enostavni primeri)...")
-    println("!!! POMEMBNO: Pred vsakim zagonom počistite tabele v bazi, da se izognete napakam podvojenih vnosov !!!")
+    println("Začetek demonstracije DAO operacij")
 
-    // Inicializacija DAO objektov
+
     val companyDao = MySqlCompany()
     val itemDao = MySqlItem()
     val internalItemDao = MySqlInternalItem()
-    val invoiceDao = MySqlInvoice(companyDao)
+    val invoiceDao = MySqlInvoice(companyDao, itemDao, internalItemDao)
 
-    // --- Podatki za testiranje (podobni tvojemu primeru) ---
 
-    // Podjetja
     val company1 = Company(
         name = "Trgovina Alfa d.o.o.",
         taxNumber = "SI12345678",
@@ -34,6 +31,7 @@ fun main() {
         email = "info@trgovina-alfa.si",
         taxPayer = true
     )
+
     val company2 = Company(
         name = "Dobavitelj Beta d.o.o.",
         taxNumber = "SI87654321",
@@ -43,7 +41,7 @@ fun main() {
         taxPayer = true
     )
 
-    // Artikli (Item)
+
     val partialMilk = "383898765432"
     val eanMilk = partialMilk + BarcodeUtil.generateCheckDigit(partialMilk)
     val itemMilk = Item(
@@ -66,7 +64,7 @@ fun main() {
         amount = BigDecimal("1")
     )
 
-    // Notranji artikli (InternalItem)
+
     val internalItemBananas = InternalItem(
         department = 211,
         internalId = 6789,
@@ -87,12 +85,14 @@ fun main() {
         amount = BigDecimal("1")
     )
 
-    // Deklaracija računov izven try bloka, da bosta vidna kasneje
+
     lateinit var invoice1: Invoice
     lateinit var invoice2: Invoice
 
-    // --- 1. VSTAVLJANJE PODATKOV ---
-    println("\n--- VSTAVLJANJE PODATKOV ---")
+
+
+    // Inserting data into Data Base
+    println("\n--- VSTAVLJANJE PODATKOV (PODJETJA, ARTIKLI, NATO RAČUNI Z ARTIKLI) ---")
     var success: Boolean
 
     try {
@@ -127,36 +127,42 @@ fun main() {
         println("Uspeh: $success. ID: ${internalItemApples.id}, EAN: ${internalItemApples.eanCode}")
         if (!success) { println("Napaka pri vstavljanju Notranjega Artikla Jabolka."); return }
 
-        // Inicializacija računov znotraj try, a ker sta deklarirana zunaj, bosta vidna
+
         invoice1 = Invoice(
             issuer = company1,
             customer = company2,
             cashier = "Ana Kovač",
             issuedDate = LocalDateTime.now()
         )
+        // Adding item to Invoice
+        invoice1.addItem(itemMilk)
+        invoice1.addItem(internalItemBananas)
+
+        println("Vstavljanje Računa 1 (ID: ${invoice1.id}) z artikli: ${invoice1.items.getItems().joinToString { it.name }}")
+        success = invoiceDao.insert(invoice1)
+        println("Uspeh vstavljanja Računa 1: $success")
+        if (!success) { println("Napaka pri vstavljanju Računa 1."); return }
 
         invoice2 = Invoice(
             issuer = company1,
             customer = company2,
             cashier = "Maja Horvat",
-            issuedDate = LocalDateTime.now()
+            issuedDate = LocalDateTime.now().minusDays(1)
         )
+        invoice2.addItem(itemBread)
+        invoice2.addItem(itemMilk)
+        invoice2.addItem(internalItemApples)
 
-        println("Vstavljanje Računa 1 (ID: ${invoice1.id})")
-        println("Main DEBUG: Pred vstavljanjem Računa 1, company1.id (issuer): ${company1.id}, company2.id (customer): ${company2.id}") // <-- DODAJ TO
-        success = invoiceDao.insert(invoice1)
-        println("Uspeh: $success")
-        if (!success) { println("Napaka pri vstavljanju Računa 1."); return }
 
-        println("Vstavljanje Računa 2 (ID: ${invoice2.id})")
+        println("Vstavljanje Računa 2 (ID: ${invoice2.id}) z artikli: ${invoice2.items.getItems().joinToString { it.name }}")
         success = invoiceDao.insert(invoice2)
-        println("Uspeh: $success")
+        println("Uspeh vstavljanja Računa 2: $success")
         if (!success) { println("Napaka pri vstavljanju Računa 2."); return }
 
     } catch (e: SQLException) {
-        println("Napaka pri vstavljanju podatkov v bazo: ${e.message}")
+        println("SQL Napaka pri vstavljanju podatkov v bazo: ${e.message}")
         println("Preverite, ali so tabele prazne pred zagonom in ali so UNIQUE omejitve pravilno nastavljene.")
-        return // Prekini izvajanje, če pride do napake pri vstavljanju
+        return
     } catch (e: Exception) {
         println("Splošna napaka med vstavljanjem: ${e.message}")
         e.printStackTrace() // Za lažje iskanje napak
@@ -164,46 +170,54 @@ fun main() {
     }
 
 
-    // --- 2. BRANJE IN PRIKAZ PODATKOV ---
-    println("\n--- BRANJE PODATKOV ---")
+    // Get data from database
+    println("\n--- BRANJE PODATKOV (VKLJUČNO Z ARTIKLI NA RAČUNIH) ---")
 
     try {
-        // Branje Podjetij
         val retrievedCompany1 = companyDao.getById(company1.id)
         println("Prebrano Podjetje 1 po ID (${company1.id}): ${retrievedCompany1?.name ?: "Ni najdeno"}")
 
         val retrievedCompany2ByRegNum = companyDao.getByRegistrationNumber(company2.registrationNumber)
         println("Prebrano Podjetje 2 po reg. št. ('${company2.registrationNumber}'): ${retrievedCompany2ByRegNum?.name ?: "Ni najdeno"}")
 
-        // Branje Artiklov (Item)
+
         val retrievedItemMilk = itemDao.getById(itemMilk.id)
         println("Prebran Artikel Mleko po ID (${itemMilk.id}): ${retrievedItemMilk?.name ?: "Ni najdeno"}")
 
         val retrievedItemBreadByEan = itemDao.getByBarcode(itemBread.eanCode)
         println("Prebran Artikel Kruh po EAN ('${itemBread.eanCode}'): ${retrievedItemBreadByEan?.name ?: "Ni najdeno"}")
 
-        // Branje Notranjih Artiklov (InternalItem)
+
         val retrievedInternalBananas = internalItemDao.getById(internalItemBananas.id)
         println("Prebran Notranji Artikel Banane po ID (${internalItemBananas.id}): ${retrievedInternalBananas?.name ?: "Ni najdeno"}")
 
         val retrievedInternalApplesByEan = internalItemDao.getByBarcode(internalItemApples.eanCode)
         println("Prebran Notranji Artikel Jabolka po EAN ('${internalItemApples.eanCode}'): ${retrievedInternalApplesByEan?.name ?: "Ni najdeno"}")
 
-        // Branje Računov (Invoice) - invoice1 in invoice2 sta zdaj vidna
+
         val retrievedInvoice1 = invoiceDao.getById(invoice1.id)
         println("Prebran Račun 1 po ID (${invoice1.id}):")
         retrievedInvoice1?.let {
             println("  Izdajatelj: ${it.issuer.name}, Prejemnik: ${it.customer?.name ?: "N/A"}, Blagajnik: ${it.cashier}")
+            println("  Artikli na računu 1 (${it.items.getItems().size}):")
+            it.items.getItems().forEach { item ->
+                println("    - ${item.name} (ID: ${item.id}, Tip: ${item::class.simpleName}, Količina: ${item.amount ?: "N/A"})")
+            }
+            if (it.items.getItems().isEmpty()) println("    (Brez artiklov)")
         } ?: println("  Račun 1 ni bil najden.")
 
         val retrievedInvoice2 = invoiceDao.getById(invoice2.id)
         println("Prebran Račun 2 po ID (${invoice2.id}):")
         retrievedInvoice2?.let {
             println("  Izdajatelj: ${it.issuer.name}, Prejemnik: ${it.customer?.name ?: "N/A"}, Blagajnik: ${it.cashier}")
+            println("  Artikli na računu 2 (${it.items.getItems().size}):")
+            it.items.getItems().forEach { item ->
+                println("    - ${item.name} (ID: ${item.id}, Tip: ${item::class.simpleName}, Količina: ${item.amount ?: "N/A"})")
+            }
+            if (it.items.getItems().isEmpty()) println("    (Brez artiklov)")
         } ?: println("  Račun 2 ni bil najden.")
 
 
-        // Prikaz vseh zapisov za vsak tip
         println("\n--- VSI ZAPISI IZ BAZ ---")
         println("\nVsa Podjetja:")
         companyDao.getAll().forEach { println("  ${it.name} (Reg: ${it.registrationNumber})") }
@@ -214,17 +228,26 @@ fun main() {
         println("\nVsi Notranji Artikli (InternalItem):")
         internalItemDao.getAll().forEach { println("  ${it.name} (EAN: ${it.eanCode}, IntID: ${it.internalId})") }
 
-        println("\nVsi Računi:")
-        invoiceDao.getAll().forEach {
-            println("  Račun ID: ${it.id}, Izdajatelj: ${it.issuer.name}, Blagajnik: ${it.cashier}")
+        // All Invoices
+        println("\nVsi Računi (z njihovimi artikli):")
+        invoiceDao.getAll().forEach { inv ->
+            println("  Račun ID: ${inv.id}, Izdajatelj: ${inv.issuer.name}, Blagajnik: ${inv.cashier}")
+            println("    Artikli (${inv.items.getItems().size}):")
+            inv.items.getItems().forEach { item ->
+                println("      - ${item.name} (Tip: ${item::class.simpleName}, Količina: ${item.amount ?: "N/A"})")
+            }
+            if (inv.items.getItems().isEmpty()) println("      (Brez artiklov)")
+            println("    ---")
         }
 
     } catch (e: SQLException) {
         println("Napaka pri branju podatkov iz baze: ${e.message}")
     } catch (e: Exception) {
         println("Splošna napaka med branjem: ${e.message}")
-        e.printStackTrace() // Za lažje iskanje napak
+        e.printStackTrace()
     }
+
+    //invoiceDao.delete(invoice1)
 
     println("\nDemonstracija končana.")
 }
