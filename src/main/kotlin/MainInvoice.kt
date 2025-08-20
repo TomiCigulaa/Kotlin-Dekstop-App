@@ -247,7 +247,7 @@ fun main() {
         e.printStackTrace()
     }
 
-    //invoiceDao.delete(invoice1)
+
 
     println("\nDemonstracija končana.")
 }
